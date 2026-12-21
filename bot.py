@@ -9,6 +9,19 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove
 from google import genai
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
+
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Bot is running!")
+
+def run_health_server():
+    port = int(os.getenv("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), HealthHandler)
+    server.serve_forever()
 
 load_dotenv()
 
@@ -197,6 +210,7 @@ async def ai_faq_reply(message: Message) -> None:
 
 
 async def main() -> None:
+    threading.Thread(target=run_health_server, daemon=True).start()
     init_db()
     logging.info("Bot ishga tushdi...")
     await dp.start_polling(bot)
